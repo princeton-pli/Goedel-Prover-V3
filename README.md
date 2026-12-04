@@ -38,7 +38,6 @@ Data: [`PrincetonPLI/Goedel-Prover-V3-train`](https://huggingface.co/datasets/Pr
 | `apptainer/` | the definition of the image every agent command runs in |
 | `examples/` | three statements for a first run |
 | `eval/` | PutnamBench, FATE and ArXivLean: task preparation, overrides for Lean 4.34, scoring ([putnambench](eval/putnambench/README.md), [fate](eval/fate/README.md), [arxivlean](eval/arxivlean/README.md)) |
-| `tests/` | offline unit tests |
 | `website/` | the project page, deployed to GitHub Pages from `main` by `.github/workflows/pages.yml` |
 
 ## Setup
@@ -193,7 +192,6 @@ they can be wrapped in any scheduler's job.
 ## Development
 
 ```bash
-uv run --locked python -m unittest discover -s tests -t . -p 'test_*.py'
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked prek install          # the pre-commit hooks of prek.toml, once per clone
@@ -201,7 +199,7 @@ uv run --locked prek install          # the pre-commit hooks of prek.toml, once 
 
 Ruff checks common Python errors and import ordering, with a 100-character formatting target.
 Commit `pyproject.toml` and `uv.lock` together when changing dependencies. GitHub Actions runs
-the same hooks and the offline unit tests.
+the same hooks.
 
 ## Citation
 

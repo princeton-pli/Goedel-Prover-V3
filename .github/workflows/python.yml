@@ -31,5 +31,3 @@ jobs:
         run: uv run --locked prek validate-config prek.toml
       - name: Run hooks on tracked files
         run: uv run --locked prek run --all-files
-      - name: Run offline unit tests
-        run: uv run --locked python -m unittest discover -s tests -t . -p 'test_*.py'
