@@ -1,0 +1,30 @@
+Goedel-Prover-V3
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+This repository contains or builds on third-party work under its own license:
+
+- eval/putnambench/overrides/: statements adapted from PutnamBench
+  (https://github.com/trishullab/PutnamBench), whose Lean 4 part is under the Apache License 2.0.
+  The informal statements in PutnamBench's docstrings are used with permission from the MAA, as
+  stated by PutnamBench.
+- eval/fate/overrides/: statements adapted from FATE-H and FATE-X
+  (https://github.com/frenzymath/FATE-H, https://github.com/frenzymath/FATE-X), MIT License.
+- eval/arxivlean/overrides/: statements adapted from ArXivLean (MathArena,
+  https://huggingface.co/datasets/MathArena/arxivlean-0926 and its June and March 2026 editions),
+  CC BY-SA 4.0; these adapted files are shared under the same license.
+- scripts/comparator-module-names.patch: a patch to Comparator
+  (https://github.com/leanprover/comparator), Apache License 2.0.
+- website/fonts/: Google Sans (Copyright 2025 The Google Sans Project Authors) and Noto Sans
+  (Copyright 2022 The Noto Project Authors), SIL Open Font License 1.1; the license texts are
+  next to the fonts.
+- website/index.html: page design adapted from the Goedel-Prover-V2 project page, which was based
+  on the Nerfies website template (https://github.com/nerfies/nerfies.github.io), CC BY-SA 4.0.
+
+Dependencies that are downloaded, not redistributed, at setup:
+
+- mini-lean-agent (https://github.com/TomasOrtega/mini-lean-agent), MIT License, pinned to commit
+  7911810e626cff81c0de4cbea697110623e6c010.
+- mini-SWE-agent (https://github.com/SWE-agent/mini-swe-agent), MIT License.
+- Lean 4, Mathlib, Batteries and the Lean REPL (leanprover, leanprover-community), Apache License
+  2.0; lean4export and Comparator (leanprover), Apache License 2.0; landrun
+  (https://github.com/Zouuup/landrun), MIT License.

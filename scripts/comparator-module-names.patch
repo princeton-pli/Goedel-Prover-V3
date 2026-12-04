@@ -1,0 +1,91 @@
+diff --git a/Comparator/Compare.lean b/Comparator/Compare.lean
+index 8bf6363..f7f8b45 100644
+--- a/Comparator/Compare.lean
++++ b/Comparator/Compare.lean
+@@ -60,6 +60,72 @@ partial def loop : CompareM Unit := do
+ 
+ end Compare
+ 
++/-- `n` with the (single-component) module name `src` replaced by `dst` where Lean bakes the module
++of a declaration into an internal name: private names (`_private.<module>.0.…`) and hygienic names
++(`…._@.<module>.…`). Source code cannot write the numeric `0` or a `_@` component, so a solution
++cannot forge such a name. Challenge and solution are built as different modules, so without this
++the same private or hygienic constant has two different names. -/
++def renameModuleIn (src dst : Lean.Name) (n : Lean.Name) : Lean.Name := Id.run do
++  let cs := n.components.toArray
++  let isPrivate := cs.size > 2 && cs[0]! == `_private && cs[2]! == .num .anonymous 0
++  let mut out : Lean.Name := .anonymous
++  let mut hygienic := false
++  for i in [:cs.size] do
++    let c := if cs[i]! == src && ((isPrivate && i == 1) || hygienic) then dst else cs[i]!
++    out := match c with
++      | .str _ s => .str out s
++      | .num _ k => .num out k
++      | .anonymous => out
++    if cs[i]! == .str .anonymous "_@" then hygienic := true
++  return out
++
++/-- `e` with names renamed by `f` and, in `panic!`'s expansion (`panicWithPos`,
++`panicWithPosWithDecl`), the module-name argument renamed by `lit`. That argument only enters the
++panic message, and `panic` is `default` whatever the message. -/
++partial def renameExpr (f : Lean.Name → Lean.Name) (lit : String → String) (e : Lean.Expr) :
++    Lean.Expr :=
++  e.replace fun
++    | .const n us => some (.const (f n) us)
++    | .proj s i b => some (.proj (f s) i (renameExpr f lit b))
++    | e@(.app ..) =>
++      if (e.isAppOf ``panicWithPosWithDecl || e.isAppOf ``panicWithPos) && e.getAppNumArgs ≥ 3 then
++        let args := e.getAppArgs.mapIdx fun i a =>
++          match i, a with
++          | 2, .lit (.strVal m) => .lit (.strVal (lit m))
++          | _, a => renameExpr f lit a
++        some (Lean.mkAppN (renameExpr f lit e.getAppFn) args)
++      else none
++    | _ => none
++
++def renameConst (f : Lean.Name → Lean.Name) (lit : String → String) (c : Lean.ConstantInfo) :
++    Lean.ConstantInfo :=
++  let g := renameExpr f lit
++  match c with
++  | .axiomInfo v => .axiomInfo { v with name := f v.name, type := g v.type }
++  | .defnInfo v =>
++    .defnInfo { v with name := f v.name, type := g v.type, value := g v.value, all := v.all.map f }
++  | .thmInfo v =>
++    .thmInfo { v with name := f v.name, type := g v.type, value := g v.value, all := v.all.map f }
++  | .opaqueInfo v =>
++    .opaqueInfo { v with name := f v.name, type := g v.type, value := g v.value, all := v.all.map f }
++  | .quotInfo v => .quotInfo { v with name := f v.name, type := g v.type }
++  | .inductInfo v =>
++    .inductInfo { v with name := f v.name, type := g v.type, all := v.all.map f, ctors := v.ctors.map f }
++  | .ctorInfo v => .ctorInfo { v with name := f v.name, type := g v.type, induct := f v.induct }
++  | .recInfo v =>
++    let rules := v.rules.map fun r => { r with ctor := f r.ctor, rhs := g r.rhs }
++    .recInfo { v with name := f v.name, type := g v.type, all := v.all.map f, rules := rules }
++
++/-- The solution's export with its module's private and hygienic names and `panic!` module names
++renamed to the challenge module's, for comparison only (the axiom check and kernel replay use the
++export as is). -/
++def renameModule (solutionModule challengeModule : Lean.Name) (env : Export.ExportedEnv) :
++    Export.ExportedEnv :=
++  let f := renameModuleIn solutionModule challengeModule
++  let lit := fun s => if s == toString solutionModule then toString challengeModule else s
++  { constMap := env.constMap.fold (init := {}) fun m n c => m.insert (f n) (renameConst f lit c)
++    constOrder := env.constOrder.map f }
++
+ def definitionHoleMatches (challengeHole solutionHole : Lean.DefinitionVal) : Bool :=
+   challengeHole.toConstantVal == solutionHole.toConstantVal
+     && challengeHole.safety == solutionHole.safety
+diff --git a/Main.lean b/Main.lean
+index 8560511..155c634 100644
+--- a/Main.lean
++++ b/Main.lean
+@@ -292,7 +292,8 @@ def verifyMatch (challengeExport : String) (solutionExport : String) :
+   let theoremNames ← getTheoremNames
+   let definitionNames ← getDefinitionNames
+   let targets := (← getTheoremNames) ++ (← getLegalAxioms)
+-  IO.ofExcept <| Comparator.compareAt challenge solution targets definitionNames (← primitiveTargets)
++  let renamed := Comparator.renameModule (← getSolutionModule) (← getChallengeModule) solution
++  IO.ofExcept <| Comparator.compareAt challenge renamed targets definitionNames (← primitiveTargets)
+   IO.ofExcept <| Comparator.checkAxioms solution theoremNames definitionNames (← getLegalAxioms)
+   let mut result := none
+   for (kernelName, kernelCommand) in ← getExternalKernels do

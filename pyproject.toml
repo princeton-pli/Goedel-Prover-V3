@@ -1,0 +1,53 @@
+[project]
+name = "goedel-prover-v3"
+version = "0.1.0"
+description = "Goedel-Prover-V3: a Lean theorem-proving agent and its evaluation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "huggingface-hub>=0.34,<2",
+    "pyarrow>=21,<26",
+    "requests>=2.32,<3",
+]
+
+[project.optional-dependencies]
+mini-lean = [
+    "mini-lean-agent @ git+https://github.com/TomasOrtega/mini-lean-agent.git@7911810e626cff81c0de4cbea697110623e6c010",
+    "mini-swe-agent==2.4.6",
+    "jinja2>=3.1,<4",
+    "pyyaml>=6.0",
+    "requests[socks]>=2.32,<3",
+    "tokenizers>=0.21,<1",
+]
+
+[dependency-groups]
+dev = [
+    "prek>=0.3,<1",
+    "ruff>=0.14,<1",
+]
+
+[tool.uv]
+package = false
+# Security floors: Pillow < 13.0.0 has image-loading vulnerabilities (13 needs Python 3.11+, so
+# the 3.10 resolution keeps 12.x), and certifi 2026.10.19 drops a compromised eMudhra root. litellm 1.107.0 (2026-10-21) and 1.82.7/1.82.8
+# (2026-03) were malicious PyPI releases that steal credentials on interpreter start: never lock them.
+constraint-dependencies = [
+    "pillow>=13.0.0; python_version >= '3.11'",
+    "certifi>=2026.10.19",
+    "litellm!=1.82.7,!=1.82.8,!=1.107.0",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+force-exclude = true
+src = ["."]
+extend-exclude = [
+    ".cache",
+    "lean_server/.lake",
+    "lean_server/.elan",
+    "lean_server/toolchains",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

@@ -1,0 +1,29 @@
+exclude = '^(\.cache/|lean_server/(\.lake|\.elan|\.cache|toolchains)/)'
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "uv-lock"
+name = "uv lockfile is current"
+entry = "uv lock --check --offline"
+language = "system"
+files = '^(pyproject\.toml|uv\.lock)$'
+pass_filenames = false
+require_serial = true
+
+[[repos.hooks]]
+id = "ruff-check"
+name = "Ruff lint"
+entry = "uv run --locked ruff check"
+language = "system"
+types = ["python"]
+require_serial = true
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "Ruff format"
+entry = "uv run --locked ruff format --check"
+language = "system"
+types = ["python"]
+require_serial = true

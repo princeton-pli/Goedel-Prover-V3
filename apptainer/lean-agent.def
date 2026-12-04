@@ -1,0 +1,22 @@
+Bootstrap: docker
+From: python:3.12-slim-bookworm
+
+%files
+    .cache/apptainer/downloads/lean-4.34.0.tar.zst /opt/lean.tar.zst
+
+%post
+    set -eu
+    apt-get update
+    apt-get install -y --no-install-recommends ca-certificates curl g++ git libgmp10 ripgrep zstd
+    mkdir -p /opt/lean /work
+    tar --zstd -xf /opt/lean.tar.zst --strip-components=1 -C /opt/lean
+    rm /opt/lean.tar.zst
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%environment
+    export PATH=/opt/lean/bin:$PATH
+    export LEAN_NUM_THREADS=1
+
+%test
+    /opt/lean/bin/lean --version
